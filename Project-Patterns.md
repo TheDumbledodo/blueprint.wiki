@@ -31,15 +31,11 @@ Prefer this:
 
 ```java
 @BlueprintComponent
+@AllArgsConstructor
 public final class QueueController {
 
     private final MinigameQueueService queueService;
     private final SettingsConfig settings;
-
-    public QueueController(MinigameQueueService queueService, SettingsConfig settings) {
-        this.queueService = queueService;
-        this.settings = settings;
-    }
 }
 ```
 
