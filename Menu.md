@@ -1,6 +1,6 @@
 # Menu
 
-`blueprint-menu` is optional. Add it only to projects that need PacketEvents inventory menus.
+`blueprint-menu` is optional. Add it only to projects that need [PacketEvents](https://github.com/retrooper/packetevents) inventory menus.
 
 The Paper and Velocity modules do not initialize it by default.
 
@@ -108,8 +108,6 @@ For a normal chest menu:
 
 - top inventory slots are `0` through `rows * 9 - 1`
 - player inventory slots continue after that
-
-Most menu buttons should live in the top inventory slots.
 
 ## Updating Items
 
