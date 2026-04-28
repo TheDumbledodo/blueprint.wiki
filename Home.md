@@ -1,6 +1,8 @@
 # Blueprint
 
-Blueprint is a small module set for Paper and Velocity plugins. It keeps common plugin setup out of your main class and lets the project read like a set of focused services, controllers, listeners, commands, and configs.
+Blueprint is a small Java module set for component loading and service access. It is mainly built for Paper and Velocity plugins, but the `blueprint-api` module can be used in any Java project that wants a simple singleton-style service registry through `Services`, such as Discord bots, standalone tools, or shared application modules.
+
+For Minecraft plugins, Blueprint keeps common setup out of your main class and lets the project read like a set of focused services, controllers, listeners, commands, and configs.
 
 - component scanning and constructor injection
 - a simple service registry
@@ -11,7 +13,7 @@ Blueprint is a small module set for Paper and Velocity plugins. It keeps common 
 
 ## Why Blueprint
 
-Blueprint is mostly about removing glue code. Your plugin entrypoint should not need to know how every listener, command, config, and service is created.
+Blueprint is mostly about removing glue code. Your application entrypoint should not need to know how every service is created. In Minecraft plugins, that also means the main class should not need to manually wire every listener, command, config, and task.
 
 ### Startup And Listeners
 
@@ -121,7 +123,7 @@ public final class AdminCommand extends BaseCommand {
 
 ## Basic Flow
 
-The usual project flow is:
+For Minecraft plugins, the usual project flow is:
 
 1. Add the platform module to the plugin.
 2. Call `Blueprint.register(...)` in the platform entrypoint.
@@ -154,7 +156,7 @@ Use [[Helpers]] as a reference page. Use [[Project Patterns]] when starting a la
 
 | Module | Use it for |
 | --- | --- |
-| `blueprint-api` | `@BlueprintComponent`, `Services`, Component loading |
+| `blueprint-api` | `@BlueprintComponent`, `Services`, component loading for Minecraft and non-Minecraft Java projects |
 | `blueprint-helper` | text, small caps, random, time, pair utilities |
 | `blueprint-configuration` | `AbstractConfig` and ConfigLib loading |
 | `blueprint-paper` | Paper bootstrap, Paper ACF manager, Bukkit listener registration, Bukkit config serializers |
