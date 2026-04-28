@@ -70,27 +70,21 @@ public final class ExamplePlugin extends JavaPlugin {
         this.messages = new MessagesConfig();
         this.settings = new SettingsConfig();
 
-        PaperCommandManager commandManager = new PaperCommandManager(this);
-        commandManager.registerCommand(new AdminCommand(messages, settings));
+        getCommand("admin").setExecutor(new AdminCommand(messages, settings));
     }
 }
+```
+```yaml
+name: ExamplePlugin
+main: com.example.ExamplePlugin
+version: 1.0
+
+commands:
+  admin:
+    description: Admin command
 ```
 
 With Blueprint, configs and the command manager are just constructor parameters:
-
-```java
-@Getter
-@BlueprintComponent
-@Configuration
-public final class MessagesConfig extends AbstractConfig {
-
-    public MessagesConfig() {
-        super("messages.yml");
-    }
-
-    public String reloadedPlugin = "<green>Reloaded.";
-}
-```
 
 ```java
 @BlueprintComponent
@@ -114,6 +108,20 @@ public final class AdminCommand extends BaseCommand {
 
         sender.sendMessage(Text.translate(messages.getReloadedPlugin()));
     }
+}
+```
+
+```java
+@Getter
+@BlueprintComponent
+@Configuration
+public final class MessagesConfig extends AbstractConfig {
+
+    public MessagesConfig() {
+        super("messages.yml");
+    }
+
+    public String reloadedPlugin = "<green>Reloaded.";
 }
 ```
 
