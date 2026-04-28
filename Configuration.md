@@ -1,6 +1,6 @@
 # Configuration
 
-Blueprint configuration is built on ConfigLib. Config classes extend `AbstractConfig`; auto-loaded config classes should also use `@BlueprintComponent` and ConfigLib's `@Configuration`.
+Blueprint configuration is built on [ConfigLib](https://github.com/Exlll/ConfigLib). Config classes extend `AbstractConfig`; auto-loaded config classes should also use `@BlueprintComponent` and ConfigLib's `@Configuration`.
 
 ## Basic Config
 
