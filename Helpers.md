@@ -4,7 +4,7 @@ The helper module contains small utilities used across Paper, Velocity, and shar
 
 ## Text
 
-`Text` uses Adventure MiniMessage.
+`Text` uses [Adventure](https://github.com/PaperMC/adventure) MiniMessage.
 
 ```java
 Component message = Text.translate("<green>Saved <white>" + amount + "</white> items.");
