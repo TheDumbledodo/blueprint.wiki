@@ -11,9 +11,9 @@ Command classes are normal components. Inject the manager, then call `registerCo
 
 ```java
 @BlueprintComponent
-@CommandAlias("donofa")
-@CommandPermission("donofa.command.use")
-public final class DonofaCommand extends BaseCommand {
+@CommandAlias("minigame")
+@CommandPermission("minigame.command.use")
+public final class MinigameCommand extends BaseCommand {
 
     private final MessagesConfig messagesConfig;
     private final SettingsConfig settingsConfig;
@@ -28,7 +28,7 @@ public final class DonofaCommand extends BaseCommand {
     }
 
     @Subcommand("reload")
-    @CommandPermission("donofa.reload.use")
+    @CommandPermission("minigame.reload.use")
     public void reload(CommandSender sender) {
         messagesConfig.reload();
         settingsConfig.reload();
