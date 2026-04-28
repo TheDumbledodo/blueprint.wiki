@@ -100,9 +100,7 @@ public final class AdminCommand extends BaseCommand {
     private final MessagesConfig messages;
     private final SettingsConfig settings;
 
-    public AdminCommand(PaperCommandManager commands,
-                        MessagesConfig messages,
-                        SettingsConfig settings) {
+    public AdminCommand(PaperCommandManager commands, MessagesConfig messages, SettingsConfig settings) {
         this.messages = messages;
         this.settings = settings;
 
