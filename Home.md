@@ -1,6 +1,6 @@
 # Blueprint
 
-Blueprint is a small module set for Paper and Velocity plugins. It keeps common plugin setup in one place:
+Blueprint is a small module set for Paper and Velocity plugins. It keeps common plugin setup out of your main class and lets the project read like a set of focused services, controllers, listeners, commands, and configs.
 
 - component scanning and constructor injection
 - a simple service registry
@@ -9,7 +9,119 @@ Blueprint is a small module set for Paper and Velocity plugins. It keeps common 
 - helper utilities for text, random values, time, and items
 - an optional [PacketEvents](https://github.com/retrooper/packetevents) menu module
 
-The usual project shape is the same one used by `donofa-events` and the `minigames` plugins:
+## Why Blueprint
+
+Blueprint is mostly about removing glue code. Your plugin entrypoint should not need to know how every listener, command, config, and service is created.
+
+### Startup And Listeners
+
+Without Blueprint, the main class quickly becomes the place where everything is created and passed around:
+
+```java
+public final class ExamplePlugin extends JavaPlugin {
+
+    private SettingsConfig settings;
+    private UserService userService;
+
+    @Override
+    public void onEnable() {
+        this.settings = new SettingsConfig();
+        this.userService = new UserService(settings);
+
+        getServer().getPluginManager().registerEvents(new JoinListener(userService, settings), this);
+    }
+}
+```
+
+With Blueprint, the entrypoint only starts the framework and the listener asks for what it needs:
+
+```java
+public final class ExamplePlugin extends JavaPlugin implements BlueprintModule {
+
+    @Override
+    public void onEnable() {
+        Blueprint.register(this);
+    }
+}
+```
+
+```java
+@BlueprintComponent
+@AllArgsConstructor
+public final class JoinListener implements Listener {
+
+    private final UserService userService;
+    private final SettingsConfig settings;
+}
+```
+
+### Commands And Configs
+
+Without Blueprint, commands usually need manual construction and shared objects passed through the main class:
+
+```java
+public final class ExamplePlugin extends JavaPlugin {
+
+    private MessagesConfig messages;
+    private SettingsConfig settings;
+
+    @Override
+    public void onEnable() {
+        this.messages = new MessagesConfig();
+        this.settings = new SettingsConfig();
+
+        PaperCommandManager commandManager = new PaperCommandManager(this);
+        commandManager.registerCommand(new AdminCommand(messages, settings));
+    }
+}
+```
+
+With Blueprint, configs and the command manager are just constructor parameters:
+
+```java
+@Getter
+@BlueprintComponent
+@Configuration
+public final class MessagesConfig extends AbstractConfig {
+
+    public MessagesConfig() {
+        super("messages.yml");
+    }
+
+    public String reloadedPlugin = "<green>Reloaded.";
+}
+```
+
+```java
+@BlueprintComponent
+@CommandAlias("admin")
+public final class AdminCommand extends BaseCommand {
+
+    private final MessagesConfig messages;
+    private final SettingsConfig settings;
+
+    public AdminCommand(PaperCommandManager commands,
+                        MessagesConfig messages,
+                        SettingsConfig settings) {
+        this.messages = messages;
+        this.settings = settings;
+
+        commands.registerCommand(this);
+    }
+
+    @Subcommand("reload")
+    public void reload(CommandSender sender) {
+        messages.reload();
+        settings.reload();
+
+        sender.sendMessage(Text.translate(messages.getReloadedPlugin()));
+    }
+}
+```
+
+## Basic Flow
+
+The usual project flow is:
 
 1. Add the platform module to the plugin.
 2. Call `Blueprint.register(...)` in the platform entrypoint.
