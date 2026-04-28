@@ -1,6 +1,6 @@
 # Blueprint
 
-Blueprint is a small Java module set for component loading and service access. It is mainly built for Paper and Velocity plugins, but the `blueprint-api` module can be used in any Java project that wants a simple singleton-style service registry through `Services`, such as Discord bots, standalone tools, or shared application modules.
+Blueprint is a small Java framework for component loading and service access. It is mainly built for Paper and Velocity plugins, but the blueprint-api module can be used in any Java project that wants a simple singleton-style service registry through Services.
 
 For Minecraft plugins, Blueprint keeps common setup out of your main class and lets the project read like a set of focused services, controllers, listeners, commands, and configs.
 
