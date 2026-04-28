@@ -78,34 +78,6 @@ ExampleAPI.instance(new ExampleAPIProvider() {
 
 This keeps the public API stable while the internal components remain lazily created.
 
-## Shared Modules
-
-Shared modules should usually depend on small Blueprint modules only:
-
-```kotlin
-dependencies {
-    compileOnly(libs.blueprint.api)
-    compileOnly(libs.blueprint.configuration)
-    compileOnly(libs.blueprint.helper)
-}
-```
-
-Platform modules should depend on the platform bootstrap:
-
-```kotlin
-dependencies {
-    implementation(libs.blueprint.paper)
-}
-```
-
-or:
-
-```kotlin
-dependencies {
-    implementation(libs.blueprint.velocity)
-}
-```
-
 ## Package Layout
 
 Keep shared and platform code under the same base package when you want Blueprint to scan it automatically.
