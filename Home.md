@@ -4,12 +4,12 @@ Blueprint is a small module set for Paper and Velocity plugins. It keeps common 
 
 - component scanning and constructor injection
 - a simple service registry
-- config loading through ConfigLib
-- ACF command manager setup
+- config loading through [ConfigLib](https://github.com/Exlll/ConfigLib)
+- [ACF](https://github.com/aikar/commands) command manager setup
 - helper utilities for text, random values, time, and items
-- an optional PacketEvents menu module
+- an optional [PacketEvents](https://github.com/retrooper/packetevents) menu module
 
-The usual project shape is the same one used by `donofa-events` and the minigames plugins:
+The usual project shape is the same one used by `donofa-events` and the `minigames` plugins:
 
 1. Add the platform module to the plugin.
 2. Call `Blueprint.register(...)` in the platform entrypoint.
@@ -25,7 +25,7 @@ For a Paper plugin, read:
 3. [[Components and Services]]
 4. [[Configuration]]
 5. [[Commands]]
-6. [[Menu]] if the plugin uses packet menus
+6. [[Menu]]
 
 For a Velocity plugin, read:
 
@@ -34,6 +34,7 @@ For a Velocity plugin, read:
 3. [[Components and Services]]
 4. [[Configuration]]
 5. [[Commands]]
+6. [[Menu]]
 
 Use [[Helpers]] as a reference page. Use [[Project Patterns]] when starting a larger plugin or splitting code into shared modules.
 
@@ -41,14 +42,12 @@ Use [[Helpers]] as a reference page. Use [[Project Patterns]] when starting a la
 
 | Module | Use it for |
 | --- | --- |
-| `blueprint-api` | `@BlueprintComponent`, `Services`, component loading |
+| `blueprint-api` | `@BlueprintComponent`, `Services`, Component loading |
 | `blueprint-helper` | text, small caps, random, time, pair utilities |
 | `blueprint-configuration` | `AbstractConfig` and ConfigLib loading |
 | `blueprint-paper` | Paper bootstrap, Paper ACF manager, Bukkit listener registration, Bukkit config serializers |
 | `blueprint-velocity` | Velocity bootstrap, Velocity ACF manager, Velocity event listener registration |
 | `blueprint-menu` | Optional PacketEvents inventory menus |
-
-`blueprint-menu` is intentionally separate. Paper and Velocity projects only get menus when they add the menu module and call `BlueprintMenu.init(...)`.
 
 ## Minimal Paper Plugin
 
