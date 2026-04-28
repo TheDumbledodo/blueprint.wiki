@@ -14,7 +14,7 @@
 - [[Configuration]]
 - [[Commands]]
 
-## Optional
+## Others
 
 - [[Menu]]
 - [[Helpers]]
