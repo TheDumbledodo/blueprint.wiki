@@ -90,31 +90,3 @@ public void onDisable() {
     Services.getService(DonatesConfig.class).save();
 }
 ```
-
-## Shared Config Classes
-
-Shared modules can keep configs without auto-scanning them. Do not annotate the config with `@BlueprintComponent`; load it from the service that needs it.
-
-```java
-@Getter
-@Configuration
-public final class RedisSettings extends AbstractConfig {
-
-    public RedisSettings() {
-        super("redis.yml");
-    }
-
-    public String host = "localhost";
-    public int port = 6379;
-}
-```
-
-```java
-@BlueprintComponent
-public final class RedisPacketService {
-
-    public RedisPacketService() throws Exception {
-        RedisSettings settings = BlueprintLoader.createComponentInstance(RedisSettings.class);
-    }
-}
-```
