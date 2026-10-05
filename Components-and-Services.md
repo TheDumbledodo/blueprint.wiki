@@ -1,92 +1,45 @@
 # Components and Services
 
-Blueprint components are simple Java classes that are created once and stored in `Services`.
+A component is a class Blueprint creates once and keeps in `Services`.
 
-## Mark A Component
-
-```java
-@BlueprintComponent
-public final class DonateService {
-
-    private final Set<Integer> handledDonations = new HashSet<>();
-
-    public boolean hasBeenHandled(int id) {
-        return handledDonations.contains(id);
-    }
-}
-```
-
-Blueprint scans from the package of the main plugin class. If the plugin class is in `dev.example.myplugin`, only classes under `dev.example.myplugin` are scanned automatically.
-
-## Constructor Injection
-
-Use constructor parameters for dependencies. Blueprint resolves each parameter from `Services` first. If the parameter type is another `@BlueprintComponent`, Blueprint creates that component too.
+## Make A Component
 
 ```java
 @BlueprintComponent
-public final class ActionService {
+public final class ShopService {
 
-    private final Plugin plugin;
     private final SettingsConfig settings;
 
-    public ActionService(Plugin plugin, SettingsConfig settings) {
-        this.plugin = plugin;
+    public ShopService(SettingsConfig settings) {
         this.settings = settings;
     }
 }
 ```
 
-The Paper module registers `Plugin`; the Velocity module registers `ProxyServer` and `Logger`. Your own components are registered after they are created.
+Constructor parameters are filled from `Services`. If a parameter is another component, Blueprint creates it first.
 
-## Load A Component On Demand
+Only classes under your main class's package are scanned.
 
-Use `Services.loadIfPresent(...)` when you want the component now, but do not want to wire it through the current constructor.
-
-```java
-RedisPacketService redis = Services.loadIfPresent(RedisPacketService.class);
-redis.connect();
-```
-
-If the service is already registered, the existing instance is returned. If not, Blueprint tries to create it with constructor injection.
-
-## Register External Objects
-
-Register objects before they are needed by components.
+## Get A Service Anywhere
 
 ```java
-Services.register(ApiClient.class, apiClient);
-Blueprint.register(this);
+ShopService shop = Services.loadIfPresent(ShopService.class);
 ```
 
-or pass objects into the Paper bootstrap:
+Returns the existing instance, or creates it if it's a component.
 
-```java
-Blueprint.register(this, apiClient);
-```
-
-Use explicit type registration when the object should be looked up by an interface or parent type.
+## Register Your Own Objects
 
 ```java
 Services.register(UserRepository.class, new MongoUserRepository());
+Blueprint.register(this);
 ```
 
-## Manual Component Creation
+Register before the components that need it are created.
 
-`BlueprintLoader.createComponentInstance(...)` can create a class even when it is not annotated or auto-scanned. This is useful for shared config classes that live in a common module.
+## Rules
 
-```java
-public final class MongoAdapter {
-
-    public MongoAdapter() throws Exception {
-        MongoSettings settings = BlueprintLoader.createComponentInstance(MongoSettings.class);
-    }
-}
-```
-
-## Rules To Keep In Mind
-
-- Components need a public constructor.
-- The first public constructor returned by reflection is used.
-- Constructor parameters must already be registered or be creatable components.
-- Components are singletons in the `Services` registry.
-- The scanner only scans under the main plugin package.
+- Components need a public constructor (the first one is used).
+- Every component is a singleton.
+- Two components that need each other fail with `Circular dependency: A -> B -> A`.
+- `Blueprint.unregister()` clears everything.

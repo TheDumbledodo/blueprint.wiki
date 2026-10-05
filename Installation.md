@@ -1,10 +1,6 @@
 # Installation
 
-Blueprint publishes one artifact per module. Pick the platform module for the plugin you are building.
-
 ## Repositories
-
-For local development, `mavenLocal()` is enough after publishing Blueprint locally. Keep the Paper, ACF, and CodeMC repositories because the platform modules and menu module use those APIs.
 
 ```kotlin
 repositories {
@@ -12,49 +8,35 @@ repositories {
     mavenLocal()
 
     maven("https://repo.papermc.io/repository/maven-public/")
-    maven("https://repo.aikar.co/content/groups/aikar/")
     maven("https://repo.codemc.io/repository/maven-releases/")
 }
 ```
 
-## Direct Gradle Dependencies
+## Dependency
+
+Pick your platform:
 
 ```kotlin
 dependencies {
-    implementation("com.github.dumbledodo:blueprint-paper:0.1")
+    implementation("com.github.thedumbledodo:blueprint-paper:0.2")
+    // or
+    implementation("com.github.thedumbledodo:blueprint-velocity:0.2")
 }
 ```
+
+The platform module already includes the API, helpers, configs and commands.
+
+Menus are separate. Add only the one you use:
 
 ```kotlin
 dependencies {
-    implementation("com.github.dumbledodo:blueprint-velocity:0.1")
+    implementation("com.github.thedumbledodo:blueprint-packet-menu:0.2") // needs PacketEvents
+    implementation("com.github.thedumbledodo:blueprint-bukkit-menu:0.2")
 }
 ```
 
-Add the menu module only when the project uses Blueprint menus:
+## Notes
 
-```kotlin
-dependencies {
-    implementation("com.github.dumbledodo:blueprint-menu:0.1")
-}
-```
-
-The menu module is PacketEvents-based. Your plugin still needs PacketEvents available at runtime.
-
-## Version Catalog Example
-
-```kotlin
-dependencies {
-    implementation(libs.blueprint.velocity)
-}
-```
-
-## Local Publishing
-
-From the Blueprint project:
-
-```bash
-./gradlew publishToMavenLocal
-```
-
-Then build the consuming plugin with `mavenLocal()` enabled.
+- Adventure isn't shaded. Paper and Velocity provide it.
+- Gson isn't shaded either. Paper and Velocity provide it.
+- To use a local build, run `./gradlew publishToMavenLocal` in the Blueprint project.

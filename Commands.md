@@ -1,95 +1,170 @@
 # Commands
 
-Blueprint creates an ACF command manager for each platform:
+Commands are built on Brigadier, so players get real tab completion. Write them with annotations or with `CommandBuilder`. Both work on Paper and Velocity.
 
-- `PaperCommandManager` in `blueprint-paper`
-- `VelocityCommandManager` in `blueprint-velocity`
-
-Command classes are normal components. Inject the manager, then call `registerCommand(this)` in the constructor.
-
-## Paper Command
+## Annotations
 
 ```java
 @BlueprintComponent
-@CommandAlias("minigame")
-@CommandPermission("minigame.command.use")
+@CommandAlias("minigame|mg")
+@CommandPermission("minigame.use")
 public final class MinigameCommand extends BaseCommand {
 
-    private final MessagesConfig messagesConfig;
-    private final SettingsConfig settingsConfig;
+    private final MessagesConfig messages;
 
-    public DonofaCommand(PaperCommandManager commandManager,
-                         MessagesConfig messagesConfig,
-                         SettingsConfig settingsConfig) {
-        this.messagesConfig = messagesConfig;
-        this.settingsConfig = settingsConfig;
+    public MinigameCommand(MessagesConfig messages) {
+        this.messages = messages;
+    }
 
-        commandManager.registerCommand(this);
+    @Default
+    public void help(CommandSender sender) {
+        sender.sendMessage(Text.translate("<gray>/minigame join <arena>"));
+    }
+
+    @Subcommand("join|j")
+    @CommandCompletion("@arenas")
+    public void join(Player player, String arena, @Optional @Range(min = 1, max = 4) Integer team) {
+        // ...
     }
 
     @Subcommand("reload")
-    @CommandPermission("minigame.reload.use")
+    @CommandPermission("minigame.reload")
     public void reload(CommandSender sender) {
-        messagesConfig.reload();
-        settingsConfig.reload();
-
-        sender.sendMessage(Text.translate(messagesConfig.getReloadedPlugin()));
+        Configs.reload(messages);
     }
 }
 ```
 
-## Velocity Command
+That's it. Components that extend `BaseCommand` are registered automatically.
+
+The first parameter is the sender. Use `Player` to make the command player-only.
+
+| Annotation | Does |
+| --- | --- |
+| `@CommandAlias("name\|alias")` | root command and aliases |
+| `@Subcommand("team add")` | subcommand path, `\|` for aliases |
+| `@Default` | runs when no subcommand is given; on a parameter, `@Default("5")` is its default value |
+| `@Optional` | optional last parameter |
+| `@CommandPermission("...")` | permission (can be repeated) |
+| `@Requires("staff")` | custom check, see below |
+| `@CommandCompletion("@arenas")` | completions per parameter: `@id`, `a\|b\|c` or `@nothing` |
+| `@Join` | the last `String` takes the rest of the input |
+| `@Range(min, max)` | number limits, checked while typing |
+| `@Name("arena")` | argument name shown in tab completion |
+| `@Description("...")` | shown in `/help` on Paper |
+
+### Argument Names
+
+Java throws away parameter names when it compiles, so Blueprint would only see `arg0`, `arg1`. Blueprint's own build turns on `-parameters` to keep them. In your plugin, either do the same:
+
+```kotlin
+tasks.withType<JavaCompile> {
+    options.compilerArgs.add("-parameters")
+}
+```
+
+or use `@Name`. Without either, the type is used as the name (`<string>`, `<int>`). It only changes what players see in tab completion.
+
+## Builder
 
 ```java
 @BlueprintComponent
-@CommandAlias("minigame")
-public final class MinigameCommand extends BaseCommand {
+public final class SpawnCommand {
 
-    private final MinigameQueueController queueController;
-    private final MessagesConfig messagesConfig;
+    private static final Argument<Player> TARGET = Argument.of("target", Player.class);
 
-    public MinigameCommand(VelocityCommandManager commandManager,
-                           MinigameQueueController queueController,
-                           MessagesConfig messagesConfig) {
-        this.queueController = queueController;
-        this.messagesConfig = messagesConfig;
-
-        commandManager.registerCommand(this);
-    }
-
-    @Subcommand("leave")
-    @CommandPermission("minigame.use.leave")
-    public void leave(Player player) {
-        queueController.leave(player);
+    public SpawnCommand(PaperCommandManager commandManager, SpawnService spawn) {
+        commandManager.register(CommandBuilder.of("spawn")
+                .permission("example.spawn")
+                .executes(context -> spawn.teleport(context.getSender(Player.class)))
+                .subcommand(CommandBuilder.of("other")
+                        .argument(TARGET)
+                        .executes(context -> spawn.teleport(context.get(TARGET)))));
     }
 }
 ```
 
-## Command Manager Setup Component
+- `optional(argument)` adds an optional argument.
+- `context.reply("<green>Done")` sends MiniMessage text.
 
-For locale messages, completions, and shared ACF setup, create a separate component. Commands can depend on it if they must run after the setup.
+## Arguments
+
+Built in: `String`, numbers, `boolean`, `UUID` and enums. Paper adds `Player`, `OfflinePlayer` and `World`. Velocity adds `Player` and `RegisteredServer`.
+
+Your own type:
 
 ```java
-@BlueprintComponent
-public final class CommandHandler {
+public final class ArenaParser implements ArgumentParser<Arena> {
 
-    public CommandHandler(VelocityCommandManager manager,
-                          MinigameRegistry registry,
-                          MessagesConfig messages) {
-        manager.getCommandCompletions()
-                .registerAsyncCompletion("minigames", context -> registry.getMinigames());
+    @Override
+    public ArgumentType<?> getNativeType() {
+        return StringArgumentType.word();
+    }
 
-        manager.getLocales().addMessage(Locale.ENGLISH, MessageKeys.PERMISSION_DENIED, messages.getNoPermission());
+    @Override
+    public Arena parse(CommandActor actor, Object input) {
+        return arenas.find((String) input).orElseThrow(() -> new CommandException("<red>Unknown arena."));
+    }
+
+    @Override
+    public Collection<String> suggest(CommandActor actor, String input) {
+        return arenas.getNames();
     }
 }
 ```
 
+## Setup
+
+Register parsers, completions and checks in any component:
+
 ```java
-public MinigameCommand(VelocityCommandManager commandManager,
-                       CommandHandler ignored,
-                       MinigameQueueController queueController) {
-    commandManager.registerCommand(this);
-}
+commandManager.registerParser(Arena.class, new ArenaParser(arenas));
+commandManager.registerCompletion("arenas", arenas::getNames);
+commandManager.registerRequirement("staff", actor -> staff.isStaff(actor));
 ```
 
-The `ignored` parameter is only there to force construction order.
+## Permissions
+
+| Need | Annotation | Builder |
+| --- | --- | --- |
+| Fixed | `@CommandPermission("minigame.reload")` | `.permission("minigame.reload")` |
+| Changes at runtime | | `.permission(settings::getAdminPermission)` |
+| Any check | `@Requires("staff")` | `.requires(actor -> ...)` |
+| Per argument | `@CommandPermission("minigame.join.{arena}")` | `.argumentPermission(context -> ...)` |
+
+Players don't see commands they can't use. `commandManager.setHideUnpermitted(false)` shows them and sends the no-permission message instead.
+
+## Messages
+
+Put `CommandMessages` in a config and pass it on:
+
+```java
+public CommandMessages commands = new CommandMessages();
+```
+
+```java
+commandManager.setMessages(messagesConfig.getCommands());
+```
+
+| Key | Sent when | Default |
+| --- | --- | --- |
+| `playerOnlyCommand` | console runs a player command | This can only be done as a player! |
+| `noPermission` | missing permission | No permission to execute this command. |
+| `invalidSyntax` | arguments are missing | Invalid command syntax! |
+| `unknownCommand` | subcommand doesn't exist | There is no command like that. |
+| `playerNotFound` | player isn't online | Player not found! |
+| `commandError` | the command threw an exception | An error occurred while executing this command! |
+
+There are also `invalidArgument`, `invalidChoice`, `notFound`, `mustBeNumber` and `mustBePositiveNumber` for your own parsers. Built-in number arguments are checked by Brigadier, which marks bad numbers red while the player types.
+
+To send your own error from a command:
+
+```java
+throw new CommandException("<red>The arena is full.");
+```
+
+## Notes
+
+- Paper 26.2 or newer.
+- Register commands during startup.
+- On Velocity, custom argument types are checked when the command runs, not while typing.

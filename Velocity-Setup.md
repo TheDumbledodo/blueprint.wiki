@@ -1,24 +1,8 @@
 # Velocity Setup
 
-Use `blueprint-velocity` in Velocity plugins. It registers the plugin instance, `ProxyServer`, `Logger`, the ACF `VelocityCommandManager`, Velocity event subscribers, and config support.
-
 ## Main Class
 
 ```java
-package dev.example.myproxy;
-
-import com.github.dumbledodo.blueprint.BlueprintModule;
-import com.google.inject.Inject;
-import com.velocitypowered.api.event.Subscribe;
-import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
-import com.velocitypowered.api.plugin.Plugin;
-import com.velocitypowered.api.plugin.annotation.DataDirectory;
-import com.velocitypowered.api.proxy.ProxyServer;
-import io.github.dumbledodo.blueprint.Blueprint;
-import org.slf4j.Logger;
-
-import java.nio.file.Path;
-
 @Plugin(id = "myproxy", name = "MyProxy", version = "1.0.0")
 public final class MyProxyPlugin implements BlueprintModule {
 
@@ -40,31 +24,22 @@ public final class MyProxyPlugin implements BlueprintModule {
 }
 ```
 
-## What Is Registered
+Extra objects can go after the logger: `Blueprint.register(this, server, dataDirectory, logger, apiClient)`.
 
-The Velocity bootstrap registers these services before components are loaded:
+## Ready To Inject
 
-| Type | Value |
-| --- | --- |
-| your plugin class | the plugin instance |
-| `BlueprintModule` | the plugin instance |
-| `ProxyServer` | the proxy server |
-| `Logger` | the plugin logger |
-| `VelocityCommandManager` | a new ACF command manager |
+Your plugin class, `BlueprintModule`, `ProxyServer`, `Logger`, `VelocityCommandManager` and `BlueprintConfiguration`.
 
-## Event Components
+## Events
 
-If a component has a public method annotated with Velocity `@Subscribe`, Blueprint registers that component with the Velocity event manager.
+Components with a `@Subscribe` method are registered with the event manager:
 
 ```java
 @BlueprintComponent
+@RequiredArgsConstructor
 public final class PlayerListener {
 
     private final PlayerService playerService;
-
-    public PlayerListener(PlayerService playerService) {
-        this.playerService = playerService;
-    }
 
     @Subscribe
     public void onPostLogin(PostLoginEvent event) {
@@ -75,26 +50,8 @@ public final class PlayerListener {
 
 ## Commands
 
-Inject `VelocityCommandManager` and register the command in the constructor:
+Components that extend `BaseCommand` are registered for you. See [[Commands]].
 
-```java
-@BlueprintComponent
-@CommandAlias("queue")
-public final class QueueCommand extends BaseCommand {
+## Menus
 
-    public QueueCommand(VelocityCommandManager commandManager) {
-        commandManager.registerCommand(this);
-    }
-}
-```
-
-## Shutdown
-
-Blueprint does not own your external connections. Close them from the platform shutdown event.
-
-```java
-@Subscribe
-public void onProxyShutdown(ProxyShutdownEvent event) {
-    Services.loadIfPresent(RedisPacketService.class).close();
-}
-```
+Packet menus work here too. Call `BlueprintPacketMenu.init(PacketEvents.getAPI())` before `Blueprint.register(...)`. See [[Menu]].

@@ -1,145 +1,176 @@
 # Menu
 
-`blueprint-menu` is optional. Add it only to projects that need [PacketEvents](https://github.com/retrooper/packetevents) inventory menus.
+Two menu types share the same API:
 
-The Paper and Velocity modules do not initialize it by default.
+| Module | Class | Works on |
+| --- | --- | --- |
+| `blueprint-bukkit-menu` | `BukkitMenu` | Paper (real inventories) |
+| `blueprint-packet-menu` | `PacketMenu` | Paper and Velocity (fake windows through PacketEvents) |
 
-## Dependency
+## Setup
 
-```kotlin
-dependencies {
-    implementation("com.github.dumbledodo:blueprint-menu:0.1")
+Call this once, before `Blueprint.register(...)`:
+
+```java
+BlueprintBukkitMenu.init(this);
+// or
+BlueprintPacketMenu.init(PacketEvents.getAPI());
+```
+
+Packet menu clicks arrive on a network thread. If your click code calls the Bukkit API, pass the main thread: `BlueprintPacketMenu.init(api, task -> Bukkit.getScheduler().runTask(this, task))`.
+
+## Make A Menu
+
+Build a menu whenever you need one, so the title and items can depend on the player:
+
+```java
+public void openShop(Player player) {
+    BukkitMenu.builder()
+            .rows(3)
+            .title("<gray>Shop - " + player.getName())
+            .fillBorder(glass)
+            .item(13, diamond)
+            .onClick(13, click -> shopService.buy(click.player()))
+            .onClose(shopService::save)
+            .build()
+            .open(player);
 }
 ```
 
-Your server or proxy must also have PacketEvents available at runtime.
+`PacketMenu.builder()` works the same way. Open a packet menu with `menu.open(user)` or `menu.openFor(player)`.
 
-## Initialize
+You can also extend `BukkitMenu` or `PacketMenu` if you prefer a class per menu.
 
-Call `BlueprintMenu.init(...)` before `Blueprint.register(...)` if any component constructor needs `MenuService`.
+## Items And Clicks
 
-```java
-@Override
-public void onEnable() {
-    BlueprintMenu.init(PacketEvents.getAPI());
-    Blueprint.register(this);
-}
-```
-
-You can also use the no-arg method after PacketEvents is ready:
+Items and click actions are separate. Setting an item never changes the action on that slot, and the other way around.
 
 ```java
-BlueprintMenu.init();
+setItem(13, diamond);
+onClick(13, click -> shop.buy(click.player()));
+
+setItem(Slots.of(1, 2, 4, 5), upgradeIcon);
+onClick(Slots.of(1, 2, 4, 5), click -> openUpgrades(click.player()));
 ```
 
-Both methods register:
+| Method | Does |
+| --- | --- |
+| `setItem(slots, item)` | shows an item |
+| `removeItem(slots)` | removes the item |
+| `onClick(slots, click -> ...)` | runs when one of the slots is clicked |
+| `removeClick(slots)` | removes the action |
+| `onAnyClick(click -> ...)` | runs on every click, before the slot action |
+| `onOpen` / `onClose` | runs when someone opens or closes the menu |
+| `clear()` | removes all items and actions |
 
-- `PacketEventsAPI`
-- `MenuService`
-- the internal menu packet listener
+`slots` can be one slot, `Slots.of(1, 2, 3)`, `Slots.range(9, 17)`, `getRow(1)`, `getColumn(0)` or a layout symbol.
 
-The method returns the `MenuService` instance.
-
-## Command Opening A Menu
-
-```java
-@BlueprintComponent
-@CommandAlias("debug")
-public final class DebugCommand extends BaseCommand {
-
-    private final MenuService menuService;
-
-    public DebugCommand(PaperCommandManager commandManager, MenuService menuService) {
-        this.menuService = menuService;
-
-        commandManager.registerCommand(this);
-    }
-
-    @Subcommand("open")
-    public void open(Player player) {
-        new DebugMenu(player, menuService);
-    }
-}
-```
-
-## Simple Menu
-
-```java
-public final class DebugMenu extends Menu {
-
-    public DebugMenu(Player player, MenuService menuService) {
-        super(2, Text.translate("<gray>Debug"));
-
-        setCloseAction(uuid -> player.updateInventory());
-
-        setItem(0, ItemBuilder.of(ItemTypes.CHEST)
-                .name("<green>Start")
-                .lore("<gray>Click to run")
-                .build());
-
-        setButton(0, new Button(click -> {
-            ButtonType type = click.buttonType();
-            player.sendMessage("Clicked with " + type.name());
-        }));
-
-        User user = PacketEvents.getAPI().getPlayerManager().getUser(player);
-        menuService.openMenu(user, this);
-    }
-}
-```
+Fill helpers: `fill`, `fillEmpty`, `fillBorder`, `fillRow`, `fillColumn`.
 
 ## Cooldowns
 
 ```java
-Button button = new Button(click -> {
-    player.sendMessage(Text.translate("<green>Accepted."));
-}, new CooldownComponent(2, TimeUnit.SECONDS, (user, remaining) -> {
-    player.sendMessage(Text.translate("<red>Wait " + remaining + "ms."));
+onClick(11, click -> {
+    if (!click.cooldown(Duration.ofSeconds(2))) {
+        click.player().sendMessage(Text.translate("<red>Wait <time>s.",
+                Placeholder.unparsed("time", String.valueOf(click.remainingCooldown().toSeconds() + 1))));
+        return;
+    }
+    rewards.claim(click.player());
+});
+```
+
+- `click.cooldown(duration)` returns `false` while the player is still on cooldown.
+- `click.remainingCooldown()` returns the time left.
+- The cooldown belongs to the action, so slots sharing one `onClick` share one cooldown.
+
+## Refreshing Items
+
+Put the code that updates items in `onRefresh`:
+
+```java
+onRefresh(menu -> menu.setItem(4, timerItem(timer.getRemaining())));
+setRefresh(Duration.ofSeconds(1));
+```
+
+In a subclass, override `refreshItems()` instead.
+
+It runs:
+
+- when the menu opens,
+- on the `setRefresh` timer, only while someone is looking,
+- whenever you call `menu.refresh()`, for example from an event or a click.
+
+A refresh that sets nothing sends nothing.
+
+## Sending
+
+You decide how changes reach the player:
+
+| Call | Sends |
+| --- | --- |
+| `setItem(slot, item)` | that slot, right away |
+| `setItems(() -> ...)` | every slot changed inside, once at the end |
+| `update(() -> ...)` | the whole window once, after the changes |
+| `update()` | the whole window again |
+
+```java
+onRefresh(menu -> menu.setItems(() -> {
+    menu.setItem(4, timerItem());
+    menu.setItem(22, statusItem());
 }));
 ```
 
-`CooldownComponent` stores its cooldown state on the object. Create separate `CooldownComponent` instances when separate buttons or separate users need independent cooldowns.
+Use `setItems` for a few slots, and `update(...)` when most of the menu changes. Calls that change many slots at once (`fill...`, `setItem(Slots, ...)`, `clear()`, turning a page) send their slots together.
 
-## Slot Notes
-
-`Menu(int rows, Component name)` creates a generic chest menu. The internal packet item list includes the opened inventory plus 36 player inventory slots.
-
-For a normal chest menu:
-
-- top inventory slots are `0` through `rows * 9 - 1`
-- player inventory slots continue after that
-
-## Updating Items
-
-Use `MenuService` when changing an item after the menu has been opened.
+## Pagination
 
 ```java
-menuService.updateItem(menu, newItem, 0);
+Pagination<ShopItem> pages = paginate(Slots.range(10, 16), shopService.getItems(),
+        item -> item.getIcon(),
+        (click, item) -> shopService.buy(click.player(), item));
+
+setPreviousPage(pages, 18, previousItem);
+setNextPage(pages, 26, nextItem);
 ```
 
-For multiple changes:
+- The previous and next buttons hide on the first and last page. Pass a fourth argument to show a placeholder instead.
+- `pages.setPage(3)`, `pages.next()`, `pages.previous()`, `pages.getPage()`, `pages.getMaxPage()`.
+- `pages.setEntries(newList)` swaps the list.
+- `pages.onPageChange(current -> ...)` runs after every page change.
+- One menu can have several paginations, each with its own buttons. They can't share slots.
+
+## Layouts
+
+Layouts are optional. They let you use symbols instead of slot numbers:
 
 ```java
-menuService.updateItems(menu, Map.of(
-        0, firstItem,
-        1, secondItem
-));
+setLayout(MenuLayout.of(
+        "#########",
+        "#xxxxxxx#",
+        "###<#>###"));
+
+setItem('#', filler);
+
+Pagination<ShopItem> pages = paginate('x', items, ShopItem::getIcon, (click, item) -> buy(click, item));
+setPreviousPage(pages, '<', previousItem);
+setNextPage(pages, '>', nextItem);
 ```
 
-## Button Types
+## Bukkit Menus Only
 
-`ExecuteComponent.buttonType()` can be:
+- One `BukkitMenu` is one inventory. Build one per player for personal menus.
+- `setInteractive(slot, true)` lets players put items in and take them out of that slot.
+- `BukkitMenu.getOpenMenu(player)` returns the menu a player has open.
 
-- `LEFT`
-- `RIGHT`
-- `SHIFT_LEFT`
-- `SHIFT_RIGHT`
-- `MIDDLE`
-- `NUMBER_KEY`
-- `DOUBLE_CLICK`
-- `SWAP_OFFHAND`
-- `DROP`
-- `CONTROL_DROP`
-- `UNKNOWN`
+## Packet Menus Only
 
-Use `buttonType.isShiftClick()` when you only care about shift-click behavior.
+- `setPlayerItem(index, item)` shows items in the player inventory area (0-35).
+- `setMirrorPlayerInventory(true)` shows the player's real inventory there.
+- Needs 1.16+ clients.
+
+## Clicks
+
+`click.buttonType()` tells you how the player clicked: `LEFT`, `RIGHT`, `SHIFT_LEFT`, `SHIFT_RIGHT`, `MIDDLE`, `NUMBER_KEY`, `DOUBLE_CLICK`, `SWAP_OFFHAND`, `DROP`, `CONTROL_DROP` or `UNKNOWN`.
+
+Slots start at 0 in the top-left corner.
