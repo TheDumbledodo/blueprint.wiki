@@ -26,10 +26,10 @@ Build a menu whenever you need one, so the title and items can depend on the pla
 ```java
 public void openShop(Player player) {
     BukkitMenu.builder()
-            .rows(3)
-            .title("<gray>Shop - " + player.getName())
+            .setRows(3)
+            .setTitle("<gray>Shop - " + player.getName())
             .fillBorder(glass)
-            .item(13, diamond)
+            .setItem(13, diamond)
             .onClick(13, click -> shopService.buy(click.player()))
             .onClose(shopService::save)
             .build()
@@ -51,6 +51,9 @@ onClick(13, click -> shop.buy(click.player()));
 
 setItem(Slots.of(1, 2, 4, 5), upgradeIcon);
 onClick(Slots.of(1, 2, 4, 5), click -> openUpgrades(click.player()));
+
+onClick(22, () -> pages.next());
+setItem(4, ItemBuilder.from(Material.CLOCK).name("<gold>Time"));
 ```
 
 | Method | Does |
@@ -58,8 +61,8 @@ onClick(Slots.of(1, 2, 4, 5), click -> openUpgrades(click.player()));
 | `setItem(slots, item)` | shows an item |
 | `removeItem(slots)` | removes the item |
 | `onClick(slots, click -> ...)` | runs when one of the slots is clicked |
-| `removeClick(slots)` | removes the action |
-| `onAnyClick(click -> ...)` | runs on every click, before the slot action |
+| `removeClick(slots)` | removes the click action |
+| `onClick(click -> ...)` | runs on every click, before the slot action |
 | `onOpen` / `onClose` | runs when someone opens or closes the menu |
 | `clear()` | removes all items and actions |
 
@@ -82,18 +85,25 @@ onClick(11, click -> {
 
 - `click.cooldown(duration)` returns `false` while the player is still on cooldown.
 - `click.remainingCooldown()` returns the time left.
-- The cooldown belongs to the action, so slots sharing one `onClick` share one cooldown.
+- The cooldown belongs to the action, so slots sharing one `onClick` action share one cooldown.
 
 ## Refreshing Items
 
 Put the code that updates items in `onRefresh`:
 
 ```java
-onRefresh(menu -> menu.setItem(4, timerItem(timer.getRemaining())));
+@Override
+protected void refreshItems() {
+    setItem(4, timerItem(timer.getRemaining()));
+    setItem(22, statusItem());
+}
+```
+
+```java
 setRefresh(Duration.ofSeconds(1));
 ```
 
-In a subclass, override `refreshItems()` instead.
+With the builder or without a subclass, use `onRefresh(menu -> ...)`.
 
 It runs:
 
@@ -101,43 +111,31 @@ It runs:
 - on the `setRefresh` timer, only while someone is looking,
 - whenever you call `menu.refresh()`, for example from an event or a click.
 
-A refresh that sets nothing sends nothing.
 
 ## Sending
 
-You decide how changes reach the player:
+`setItem`, `removeItem`, `fill...`, `clear()`, `setTitle` and turning a page show up for the player right away.
 
-| Call | Sends |
-| --- | --- |
-| `setItem(slot, item)` | that slot, right away |
-| `setItems(() -> ...)` | every slot changed inside, once at the end |
-| `update(() -> ...)` | the whole window once, after the changes |
-| `update()` | the whole window again |
-
-```java
-onRefresh(menu -> menu.setItems(() -> {
-    menu.setItem(4, timerItem());
-    menu.setItem(22, statusItem());
-}));
-```
-
-Use `setItems` for a few slots, and `update(...)` when most of the menu changes. Calls that change many slots at once (`fill...`, `setItem(Slots, ...)`, `clear()`, turning a page) send their slots together.
+`update()` sends the whole window again.
 
 ## Pagination
 
 ```java
-Pagination<ShopItem> pages = paginate(Slots.range(10, 16), shopService.getItems(),
-        item -> item.getIcon(),
-        (click, item) -> shopService.buy(click.player(), item));
-
-setPreviousPage(pages, 18, previousItem);
-setNextPage(pages, 26, nextItem);
+Pagination<ShopItem> pages = paginate(shopService.getItems())
+        .setSlots(Slots.range(10, 16))
+        .setIcon(ShopItem::getIcon)
+        .onClick((click, item) -> shopService.buy(click.player(), item))
+        .setPreviousPage(18, previousItem)
+        .setNextPage(26, nextItem)
+        .build();
 ```
 
-- The previous and next buttons hide on the first and last page. Pass a fourth argument to show a placeholder instead.
+- `paginate(() -> list)` reads the list again every time the page renders, for lists that change (online players).
+- `.onClick(item -> ...)` when the click isn't needed.
+- The previous and next buttons hide on the first and last page. Pass a third argument to show a placeholder instead.
+- `.onPageChange(current -> ...)` runs once when built and after every page change, for example to put the page in the title.
 - `pages.setPage(3)`, `pages.next()`, `pages.previous()`, `pages.getPage()`, `pages.getMaxPage()`.
 - `pages.setEntries(newList)` swaps the list.
-- `pages.onPageChange(current -> ...)` runs after every page change.
 - One menu can have several paginations, each with its own buttons. They can't share slots.
 
 ## Layouts
@@ -152,9 +150,13 @@ setLayout(MenuLayout.of(
 
 setItem('#', filler);
 
-Pagination<ShopItem> pages = paginate('x', items, ShopItem::getIcon, (click, item) -> buy(click, item));
-setPreviousPage(pages, '<', previousItem);
-setNextPage(pages, '>', nextItem);
+paginate(items)
+        .setSlots('x')
+        .setIcon(ShopItem::getIcon)
+        .onClick(this::buy)
+        .setPreviousPage('<', previousItem)
+        .setNextPage('>', nextItem)
+        .build();
 ```
 
 ## Bukkit Menus Only
@@ -171,6 +173,6 @@ setNextPage(pages, '>', nextItem);
 
 ## Clicks
 
-`click.buttonType()` tells you how the player clicked: `LEFT`, `RIGHT`, `SHIFT_LEFT`, `SHIFT_RIGHT`, `MIDDLE`, `NUMBER_KEY`, `DOUBLE_CLICK`, `SWAP_OFFHAND`, `DROP`, `CONTROL_DROP` or `UNKNOWN`.
+`click.type()` tells you how the player clicked: `LEFT`, `RIGHT`, `SHIFT_LEFT`, `SHIFT_RIGHT`, `MIDDLE`, `NUMBER_KEY`, `DOUBLE_CLICK`, `SWAP_OFFHAND`, `DROP`, `CONTROL_DROP` or `UNKNOWN`.
 
 Slots start at 0 in the top-left corner.
