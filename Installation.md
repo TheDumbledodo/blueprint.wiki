@@ -20,9 +20,9 @@ Pick your platform:
 
 ```kotlin
 dependencies {
-    implementation("com.github.thedumbledodo.blueprint:blueprint-paper:2.0.0")
+    implementation("com.github.thedumbledodo.blueprint:blueprint-paper:2.0.1")
     // or
-    implementation("com.github.thedumbledodo.blueprint:blueprint-velocity:2.0.0")
+    implementation("com.github.thedumbledodo.blueprint:blueprint-velocity:2.0.1")
 }
 ```
 
@@ -32,8 +32,8 @@ Menus are separate. Add only the one you use:
 
 ```kotlin
 dependencies {
-    implementation("com.github.thedumbledodo.blueprint:blueprint-packet-menu:2.0.0") // needs PacketEvents
-    implementation("com.github.thedumbledodo.blueprint:blueprint-bukkit-menu:2.0.0")
+    implementation("com.github.thedumbledodo.blueprint:blueprint-packet-menu:2.0.1") // needs PacketEvents
+    implementation("com.github.thedumbledodo.blueprint:blueprint-bukkit-menu:2.0.1")
 }
 ```
 
