@@ -6,7 +6,7 @@ Commands are built on Brigadier, so players get real tab completion. Write them 
 
 ```java
 @BlueprintComponent
-@CommandAlias("minigame|mg")
+@Command("minigame|mg")
 @CommandPermission("minigame.use")
 public final class MinigameCommand extends BaseCommand {
 
@@ -23,7 +23,7 @@ public final class MinigameCommand extends BaseCommand {
 
     @Subcommand("join|j")
     @CommandCompletion("@arenas")
-    public void join(Player player, String arena, @Optional @Range(min = 1, max = 4) Integer team) {
+    public void join(Player player, String arena, @OptionalArg @Range(min = 1, max = 4) Integer team) {
         // ...
     }
 
@@ -41,10 +41,10 @@ The first parameter is the sender. Use `Player` to make the command player-only.
 
 | Annotation | Does |
 | --- | --- |
-| `@CommandAlias("name\|alias")` | root command and aliases |
+| `@Command("name\|alias")` | root command and aliases |
 | `@Subcommand("team add")` | subcommand path, `\|` for aliases |
 | `@Default` | runs when no subcommand is given; on a parameter, `@Default("5")` is its default value |
-| `@Optional` | optional last parameter |
+| `@OptionalArg` | the parameter can be left out (only after the required ones) |
 | `@CommandPermission("...")` | permission (can be repeated) |
 | `@Requires("staff")` | custom check, see below |
 | `@CommandCompletion("@arenas")` | completions per parameter: `@id`, `a\|b\|c` or `@nothing` |
@@ -136,15 +136,23 @@ Players don't see commands they can't use. `commandManager.setHideUnpermitted(fa
 
 ## Messages
 
-Put `CommandMessages` in a config and pass it on:
+`CommandMessages` is an interface with a getter for each message. Let your messages config implement it, and Lombok's `@Getter` replaces the defaults for the messages it declares:
 
 ```java
-public CommandMessages commands = new CommandMessages();
+@Getter
+@Configuration("messages.yml")
+public class MessagesConfig implements CommandMessages {
+
+    public String noPermission = "<red>You can't do that!";
+    public String playerNotFound = "<red>That player isn't online.";
+}
 ```
 
 ```java
-commandManager.setMessages(messagesConfig.getCommands());
+commandManager.setMessages(messagesConfig);
 ```
+
+Messages the config doesn't declare keep the defaults below.
 
 | Key | Sent when | Default |
 | --- | --- | --- |
@@ -155,7 +163,7 @@ commandManager.setMessages(messagesConfig.getCommands());
 | `playerNotFound` | player isn't online | Player not found! |
 | `commandError` | the command threw an exception | An error occurred while executing this command! |
 
-There are also `invalidArgument`, `invalidChoice`, `notFound`, `mustBeNumber` and `mustBePositiveNumber` for your own parsers. Built-in number arguments are checked by Brigadier, which marks bad numbers red while the player types.
+There are also `invalidArgument`, `invalidChoice` and `notFound` for your own parsers. Built-in number arguments are checked by Brigadier, which marks bad numbers red while the player types.
 
 To send your own error from a command:
 

@@ -26,7 +26,7 @@ public final class ExamplePlugin extends JavaPlugin implements BlueprintModule {
 
 ```java
 @BlueprintComponent
-@CommandAlias("admin")
+@Command("admin")
 public final class AdminCommand extends BaseCommand {
 
     private final MessagesConfig messages;
