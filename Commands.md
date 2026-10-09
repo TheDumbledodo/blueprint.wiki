@@ -37,7 +37,7 @@ public final class MinigameCommand extends BaseCommand {
 
 That's it. Components that extend `BaseCommand` are registered automatically.
 
-The first parameter is the sender. Use `Player` to make the command player-only.
+The first parameter is the sender. Use `Player` to make the command player-only, or `ConsoleCommandSender` to make it console-only.
 
 | Annotation | Does |
 | --- | --- |
@@ -157,6 +157,7 @@ Messages the config doesn't declare keep the defaults below.
 | Key | Sent when | Default |
 | --- | --- | --- |
 | `playerOnlyCommand` | console runs a player command | This can only be done as a player! |
+| `consoleOnlyCommand` | player runs a console command | This can only be done from the console! |
 | `noPermission` | missing permission | No permission to execute this command. |
 | `invalidSyntax` | arguments are missing | Invalid command syntax! |
 | `unknownCommand` | subcommand doesn't exist | There is no command like that. |
